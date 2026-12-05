@@ -2694,6 +2694,36 @@ privateRouter.put(
  *         schema:
  *           type: string
  *         description: ID restoran (UUID)
+ *     requestBody:
+ *       required: false
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               locked_genes:
+ *                 type: array
+ *                 maxItems: 4
+ *                 description: Kunci satu menu per kategori agar selalu muncul pada rekomendasi.
+ *                 items:
+ *                   type: object
+ *                   required: [gene_name]
+ *                   properties:
+ *                     gene_name:
+ *                       type: string
+ *                       enum: [makanan_pokok, protein, sayur, minuman]
+ *                     menu_id:
+ *                       type: integer
+ *                       description: ID menu (disarankan)
+ *                     menu_index:
+ *                       type: integer
+ *                       description: Legacy, index menu pada DataFrame model
+ *               excluded_menu_ids:
+ *                 type: array
+ *                 maxItems: 200
+ *                 description: Menu yang tidak boleh muncul pada rekomendasi konsumen.
+ *                 items:
+ *                   type: integer
  *     responses:
  *       201:
  *         description: Rekomendasi berhasil dibuat oleh model AI
@@ -2794,6 +2824,88 @@ privateRouter.get(
   '/api/restaurants/:restaurantId([a-zA-Z0-9_-]+)/recommendations',
   authorizeMiddleware(Roles.Consumer),
   RecommendationController.getRecommendation
+);
+
+/**
+ * @swagger
+ * /api/restaurants/{restaurantId}/recommendations/menu-options:
+ *   get:
+ *     summary: Mendapatkan pilihan menu per kategori untuk preferensi rekomendasi
+ *     tags: [Recommendation]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: restaurantId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: ID restoran (UUID)
+ *     responses:
+ *       200:
+ *         description: Pilihan menu per kategori berhasil diambil
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     restaurant_id:
+ *                       type: string
+ *                     categories:
+ *                       type: array
+ *                       items:
+ *                         type: object
+ *                         properties:
+ *                           gene_name:
+ *                             type: string
+ *                             enum: [makanan_pokok, protein, sayur, minuman]
+ *                           options:
+ *                             type: array
+ *                             items:
+ *                               type: object
+ *                               properties:
+ *                                 menu_id:
+ *                                   type: integer
+ *                                 menu_name:
+ *                                   type: string
+ *                                 category:
+ *                                   type: string
+ *                                 df_index:
+ *                                   type: integer
+ *       401:
+ *         description: Token tidak valid atau kadaluarsa
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       403:
+ *         description: Role tidak diizinkan
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       404:
+ *         description: Restoran tidak ditemukan
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       502:
+ *         description: Layanan rekomendasi tidak dapat dihubungi
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+privateRouter.get(
+  '/api/restaurants/:restaurantId([a-zA-Z0-9_-]+)/recommendations/menu-options',
+  authorizeMiddleware(Roles.Consumer),
+  RecommendationController.getMenuOptions
 );
 
 /**

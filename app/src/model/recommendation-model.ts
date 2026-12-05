@@ -62,10 +62,41 @@ export type RecommendationDetailResponse = {
   }>;
 };
 
+export type RecommendationGeneName =
+  | 'makanan_pokok'
+  | 'protein'
+  | 'sayur'
+  | 'minuman';
+
+export type LockedGene = {
+  gene_name: RecommendationGeneName;
+  menu_id?: number;
+  menu_index?: number;
+};
+
 export type GenerateRecommendationRequest = {
   token: string;
   consumer_id: string;
   restaurant_id: string;
+  locked_genes?: LockedGene[];
+  excluded_menu_ids?: number[];
+};
+
+export type MenuOption = {
+  menu_id: number;
+  menu_name: string;
+  category: string;
+  df_index: number;
+};
+
+export type MenuOptionsByCategory = {
+  gene_name: RecommendationGeneName;
+  options: MenuOption[];
+};
+
+export type MenuOptionsResponse = {
+  restaurant_id: string;
+  categories: MenuOptionsByCategory[];
 };
 
 export type GetRecommendationRequest = {

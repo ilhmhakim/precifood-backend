@@ -4,6 +4,7 @@ import {
   GenerateRecommendationRequest,
   GetRecommendationListDetailRequest,
   GetRecommendationRequest,
+  MenuOptionsResponse,
   RecommendationDetail,
   RecommendationDetailResponse,
   toGetRecommendation,
@@ -185,10 +186,17 @@ export class RecommendationService {
         data: { is_generating: true, generator_error: null },
       });
 
-      const payload = {
+      const payload: Record<string, unknown> = {
         restaurant_id: recommendationRequest.restaurant_id,
         consumer_id: recommendationRequest.consumer_id,
       };
+
+      if (recommendationRequest.locked_genes?.length) {
+        payload.locked_genes = recommendationRequest.locked_genes;
+      }
+      if (recommendationRequest.excluded_menu_ids?.length) {
+        payload.excluded_menu_ids = recommendationRequest.excluded_menu_ids;
+      }
 
       const response = await fetch(
         `${process.env.MODEL_URL}/generate-recommendation`,
@@ -203,8 +211,14 @@ export class RecommendationService {
       );
 
       if (response.status !== 200) {
+        const modelError = await response
+          .json()
+          .then((body) => (typeof body?.error === 'string' ? body.error : null))
+          .catch(() => null);
         const error = new Error(
-          'Terjadi kegagalan pada generate model. Silahkan generate ulang!'
+          modelError
+            ? `Terjadi kegagalan pada generate model: ${modelError}`
+            : 'Terjadi kegagalan pada generate model. Silahkan generate ulang!'
         );
         error.name = 'ModelGenerationError';
 
@@ -240,6 +254,32 @@ export class RecommendationService {
           is_generating: false,
         },
       });
+    }
+  }
+
+  static async getMenuOptions(
+    restaurantId: string
+  ): Promise<MenuOptionsResponse> {
+    await UserService.checkRestaurant(restaurantId);
+
+    const url = `${process.env.MODEL_URL}/menu-options?restaurant_id=${encodeURIComponent(
+      restaurantId
+    )}`;
+
+    try {
+      const response = await fetch(url);
+      if (!response.ok) {
+        throw new ResponseError(
+          502,
+          'Gagal mengambil opsi menu dari layanan rekomendasi'
+        );
+      }
+      return (await response.json()) as MenuOptionsResponse;
+    } catch (error) {
+      if (error instanceof ResponseError) {
+        throw error;
+      }
+      throw new ResponseError(502, 'Gagal menghubungi layanan rekomendasi');
     }
   }
 

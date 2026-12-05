@@ -3,6 +3,7 @@ node_modules
 dist
 .env
 .env.production
+*.xlsx
 
 # docs for pentesting results
 remediation-handoff.md

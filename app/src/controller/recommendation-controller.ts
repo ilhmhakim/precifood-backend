@@ -8,6 +8,8 @@ import {
 import { MenuService } from '../service/menu-service';
 import { RecommendationService } from '../service/recommendation-service';
 import { UserRequest } from '../type/user';
+import { RecommendationValidation } from '../validation/recommendation-validation';
+import { Validation } from '../validation/validation';
 import { Response, NextFunction } from 'express';
 
 export class RecommendationController {
@@ -26,13 +28,24 @@ export class RecommendationController {
       );
     }
 
-    try {
-      const request: GenerateRecommendationRequest = {
-        token: req.headers['authorization'] as string,
-        consumer_id: String(req.user.id),
-        restaurant_id: req.params.restaurantId,
-      };
+    const request: GenerateRecommendationRequest = {
+      token: req.headers['authorization'] as string,
+      consumer_id: String(req.user.id),
+      restaurant_id: req.params.restaurantId,
+      locked_genes: req.body?.locked_genes,
+      excluded_menu_ids: req.body?.excluded_menu_ids,
+    };
 
+    try {
+      Validation.validate(
+        RecommendationValidation.GENERATERECOMMENDATION,
+        request
+      );
+    } catch (e) {
+      return next(e);
+    }
+
+    try {
       res.status(200).json({
         message:
           'Generate rekomendasi berhasil! Silahkan untuk merefresh halaman rekomendasi menu setelah 5 menit',
@@ -71,6 +84,25 @@ export class RecommendationController {
       };
 
       const response = await RecommendationService.getRecommendation(request);
+
+      res.status(200).json({
+        message: 'Success!',
+        data: response,
+      });
+    } catch (e) {
+      next(e);
+    }
+  }
+
+  static async getMenuOptions(
+    req: UserRequest,
+    res: Response,
+    next: NextFunction
+  ) {
+    try {
+      const response = await RecommendationService.getMenuOptions(
+        String(req.params.restaurantId)
+      );
 
       res.status(200).json({
         message: 'Success!',
